@@ -1419,7 +1419,7 @@
     }
 
     function renderWishesList(wishesList) {
-      const wishes = wishesList || getStoredWishes();
+      const wishes = wishesList ? [...wishesList] : [...getStoredWishes()];
       const listEl = document.getElementById('wishes-list');
       const countEl = document.getElementById('wishes-count');
       if (!listEl) return;
@@ -1435,11 +1435,26 @@
         return;
       }
 
+      // Ambil ID ucapan yang disematkan (pinned)
+      let pinnedIds = [];
+      try {
+        pinnedIds = JSON.parse(localStorage.getItem('wedding_pinned_wishes_ids') || '[]');
+      } catch(e) {}
+
+      // Urutkan ucapan: Pinned selalu di atas, lalu berdasarkan ID terbaru
+      wishes.sort((a, b) => {
+        const aPinned = (a.is_pinned === true || pinnedIds.includes(a.id)) ? 1 : 0;
+        const bPinned = (b.is_pinned === true || pinnedIds.includes(b.id)) ? 1 : 0;
+        if (bPinned !== aPinned) return bPinned - aPinned;
+        return (b.id || 0) - (a.id || 0);
+      });
+
       const colors = ['bg-[#EAE4DC]', 'bg-[#E3E8DE]', 'bg-[#E8E1D9]', 'bg-[#E4E7EB]', 'bg-[#EFE7DE]'];
 
       listEl.innerHTML = wishes.map((w, idx) => {
         const initial = w.name ? w.name.trim().charAt(0).toUpperCase() : '?';
         const color = colors[idx % colors.length];
+        const isPinned = w.is_pinned === true || pinnedIds.includes(w.id);
         
         let badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
         if (w.attendance === 'Tidak Hadir') {
@@ -1457,14 +1472,19 @@
           } catch(e) {}
         }
 
+        const cardBorder = isPinned ? 'border-amber-300 bg-[#FFFDF9] shadow-xs ring-1 ring-amber-200/50' : 'border-[#EDE8E1] bg-[#FAF8F5]';
+
         return `
-          <div class="bg-[#FAF8F5] p-3 rounded-xl border border-[#EDE8E1] space-y-1.5 transition-all">
+          <div class="p-3 rounded-xl border ${cardBorder} space-y-1.5 transition-all">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full ${color} flex items-center justify-center text-[10px] font-bold text-[#665851] shadow-xs">
                   ${initial}
                 </div>
-                <span class="text-xs font-semibold text-[#4A3E38]">${escapeHtml(w.name)}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-[#4A3E38]">${escapeHtml(w.name)}</span>
+                  ${isPinned ? '<span class="inline-flex items-center gap-0.5 text-[8px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-200"><i class="fa-solid fa-thumbtack text-[7px]"></i> Disematkan</span>' : ''}
+                </div>
               </div>
               <span class="text-[9px] px-2 py-0.5 rounded-full border font-medium ${badgeColor}">
                 ${w.attendance}
