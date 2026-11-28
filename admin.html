@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - RSVP & Ucapan Undangan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#FAF8F5] text-[#3E342F] min-h-screen">
+
+  <!-- ==================== LOCK SCREEN (PIN LOGIN) ==================== -->
+  <div id="pin-screen" class="fixed inset-0 z-50 bg-[#FAF8F5] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white p-6 rounded-2xl shadow-lg border border-[#EDE8E1] text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-[#EAE4DC] flex items-center justify-center mx-auto text-[#968378] text-2xl shadow-sm">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold text-[#3E342F]">Admin Panel Undangan</h2>
+        <p class="text-xs text-[#7A6B63] mt-1">Kelola konfirmasi kehadiran dan ucapan tamu</p>
+      </div>
+
+      <form onsubmit="verifyPin(event)" class="space-y-3 pt-2">
+        <div>
+          <input type="password" id="input-pin" maxlength="10" placeholder="Masukkan PIN Admin (default: 1234)" 
+                 class="w-full text-center px-4 py-2.5 text-sm bg-[#FAF8F5] border border-[#DFD7CE] rounded-xl tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-[#968378] focus:border-transparent transition-all" />
+          <p id="pin-error" class="text-xs text-rose-500 mt-1 hidden">PIN salah, silakan coba lagi.</p>
+        </div>
+        <button type="submit" 
+                class="w-full py-2.5 rounded-xl text-white font-semibold text-xs shadow-md transition-all duration-200 hover:brightness-105 active:scale-95 cursor-pointer"
+                style="background-color: #968378;">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-gray-100">
+        <a href="index.html" class="inline-flex items-center gap-1.5 text-xs text-[#968378] hover:underline">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> Kembali ke Undangan
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DASHBOARD UTAMA ==================== -->
+  <div id="dashboard" class="hidden min-h-screen flex flex-col">
+    
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-[#EDE8E1] sticky top-0 z-30 shadow-xs">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-[#968378] text-white flex items-center justify-center font-bold text-sm shadow-xs">
+            <i class="fa-solid fa-envelope-open-text"></i>
+          </span>
+          <div>
+            <h1 class="text-sm font-bold text-[#3E342F] leading-tight">Admin RSVP & Ucapan</h1>
+            <p class="text-[10px] text-[#7A6B63]">The Wedding of Dhani & Iyah</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a href="index.html" target="_blank" 
+             class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DFD7CE] text-xs text-[#665851] hover:bg-[#FAF8F5] transition-colors">
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Buka Web Undangan
+          </a>
+          <button onclick="logoutAdmin()" 
+                  class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-600 hover:bg-rose-100 transition-colors font-medium">
+            <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+      
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <!-- Total -->
+        <div class="bg-white p-4 rounded-xl border border-[#EDE8E1] shadow-xs">
+          <div class="text-[11px] text-[#7A6B63] font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-comments text-[#968378]"></i> Total Ucapan
+          </div>
+          <div id="stat-total" class="text-2xl font-bold text-[#3E342F] mt-1">0</div>
+        </div>
+
+        <!-- Hadir -->
+        <div class="bg-white p-4 rounded-xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
+          <div class="text-[11px] text-emerald-700 font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-check text-emerald-500"></i> Tamu Hadir
+          </div>
+          <div id="stat-hadir" class="text-2xl font-bold text-emerald-700 mt-1">0</div>
+        </div>
+
+        <!-- Tidak Hadir -->
+        <div class="bg-white p-4 rounded-xl border border-rose-100 bg-rose-50/20 shadow-xs">
+          <div class="text-[11px] text-rose-700 font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-xmark text-rose-500"></i> Tidak Hadir
+          </div>
+          <div id="stat-tidakhadir" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+        </div>
+
+        <!-- Ragu-ragu -->
+        <div class="bg-white p-4 rounded-xl border border-amber-100 bg-amber-50/20 shadow-xs">
+          <div class="text-[11px] text-amber-700 font-medium flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-question text-amber-500"></i> Masih Ragu
+          </div>
+          <div id="stat-ragu" class="text-2xl font-bold text-amber-700 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Action Bar (Search, Filter, Export) -->
+      <div class="bg-white p-4 rounded-2xl border border-[#EDE8E1] shadow-xs space-y-3">
+        
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <!-- Search Box -->
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+            <input type="text" id="search-input" oninput="filterWishes()" placeholder="Cari nama tamu atau kata dalam ucapan..." 
+                   class="w-full pl-9 pr-3 py-2 text-xs bg-[#FAF8F5] border border-[#DFD7CE] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#968378]" />
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-2">
+            <!-- Export CSV -->
+            <button onclick="exportToCSV()" 
+                    class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-csv"></i> Download Excel (CSV)
+            </button>
+
+            <!-- Reset Data -->
+            <button onclick="resetDefaultData()" 
+                    class="px-3 py-2 rounded-lg border border-[#DFD7CE] text-[#665851] text-xs font-medium hover:bg-gray-50 transition-colors flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-rotate-left"></i> Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tab -->
+        <div class="flex items-center gap-1 border-t border-gray-100 pt-3 overflow-x-auto text-xs">
+          <button onclick="setFilter('semua')" id="tab-semua" class="tab-btn px-3 py-1.5 rounded-lg bg-[#968378] text-white font-medium">Semua</button>
+          <button onclick="setFilter('Hadir')" id="tab-hadir" class="tab-btn px-3 py-1.5 rounded-lg text-[#665851] hover:bg-gray-100">Hadir</button>
+          <button onclick="setFilter('Tidak Hadir')" id="tab-tidakhadir" class="tab-btn px-3 py-1.5 rounded-lg text-[#665851] hover:bg-gray-100">Tidak Hadir</button>
+          <button onclick="setFilter('Masih Ragu')" id="tab-ragu" class="tab-btn px-3 py-1.5 rounded-lg text-[#665851] hover:bg-gray-100">Masih Ragu</button>
+        </div>
+
+      </div>
+
+      <!-- Tabel / Daftar Ucapan Tamu -->
+      <div class="bg-white rounded-2xl border border-[#EDE8E1] shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#EDE8E1] flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#3E342F] flex items-center gap-2">
+            <span>Daftar Ucapan Tamu</span>
+            <span id="filtered-count" class="text-xs font-normal text-gray-500">(0 data)</span>
+          </h2>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#FAF8F5] text-[#7A6B63] border-b border-[#EDE8E1] uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Nama Tamu</th>
+                <th class="px-4 py-3 font-semibold">Kehadiran</th>
+                <th class="px-4 py-3 font-semibold">Ucapan & Do'a</th>
+                <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-[#F2EFEA]">
+              <!-- Data akan diisi JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="empty-state" class="hidden text-center py-12 text-gray-400 text-xs italic">
+          Tidak ada data ucapan yang sesuai.
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Supabase JS SDK (Untuk Database Online) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    const WISHES_STORAGE_KEY = 'wedding_wishes_data';
+    const DEFAULT_PIN = (typeof WEDDING_DATA !== 'undefined' && WEDDING_DATA.adminPin) ? WEDDING_DATA.adminPin : '1234';
+    let currentFilter = 'semua';
+    let allWishes = [];
+
+    // Inisialisasi Supabase
+    let supabaseClient = null;
+    if (typeof WEDDING_DATA !== 'undefined' && WEDDING_DATA.supabase && WEDDING_DATA.supabase.url && WEDDING_DATA.supabase.anonKey) {
+      try {
+        supabaseClient = window.supabase.createClient(WEDDING_DATA.supabase.url, WEDDING_DATA.supabase.anonKey);
+      } catch (err) {
+        console.warn("Supabase init error:", err);
+      }
+    }
+
+    // 1. Verifikasi PIN
+    function verifyPin(e) {
+      if (e) e.preventDefault();
+      const inputPin = document.getElementById('input-pin').value;
+      const errorEl = document.getElementById('pin-error');
+
+      if (inputPin === DEFAULT_PIN) {
+        sessionStorage.setItem('admin_logged_in', 'true');
+        showDashboard();
+      } else {
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    function checkLogin() {
+      if (sessionStorage.getItem('admin_logged_in') === 'true') {
+        showDashboard();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('pin-screen').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadAndRender();
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('admin_logged_in');
+      location.reload();
+    }
+
+    // 2. Data Management
+    function getLocalWishes() {
+      try {
+        const data = localStorage.getItem(WISHES_STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function loadAndRender() {
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('wishes')
+            .select('*')
+            .order('id', { ascending: false });
+          if (!error && data) {
+            allWishes = data;
+            updateStatsAndTable();
+            return;
+          }
+        } catch (e) {
+          console.warn("Supabase fetch error, fallback to local:", e);
+        }
+      }
+      allWishes = getLocalWishes();
+      updateStatsAndTable();
+    }
+
+    function updateStatsAndTable() {
+      // Update Statistik
+      const total = allWishes.length;
+      const hadir = allWishes.filter(w => w.attendance === 'Hadir').length;
+      const tidakHadir = allWishes.filter(w => w.attendance === 'Tidak Hadir').length;
+      const ragu = allWishes.filter(w => w.attendance === 'Masih Ragu').length;
+
+      document.getElementById('stat-total').innerText = total;
+      document.getElementById('stat-hadir').innerText = hadir;
+      document.getElementById('stat-tidakhadir').innerText = tidakHadir;
+      document.getElementById('stat-ragu').innerText = ragu;
+
+      filterWishes();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-[#968378]', 'text-white');
+        btn.classList.add('text-[#665851]');
+      });
+
+      const activeId = filter === 'semua' ? 'tab-semua' : (filter === 'Hadir' ? 'tab-hadir' : (filter === 'Tidak Hadir' ? 'tab-tidakhadir' : 'tab-ragu'));
+      const activeBtn = document.getElementById(activeId);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-[#968378]', 'text-white');
+        activeBtn.classList.remove('text-[#665851]');
+      }
+
+      filterWishes();
+    }
+
+    function filterWishes() {
+      const searchQuery = document.getElementById('search-input').value.toLowerCase();
+      const tbody = document.getElementById('table-body');
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('filtered-count');
+
+      const filtered = allWishes.filter(w => {
+        const matchFilter = (currentFilter === 'semua') || (w.attendance === currentFilter);
+        const matchSearch = (w.name || '').toLowerCase().includes(searchQuery) || (w.message && w.message.toLowerCase().includes(searchQuery));
+        return matchFilter && matchSearch;
+      });
+
+      countEl.innerText = `(${filtered.length} data)`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(w => {
+        let badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (w.attendance === 'Tidak Hadir') {
+          badgeColor = 'bg-rose-50 text-rose-700 border-rose-200';
+        } else if (w.attendance === 'Masih Ragu') {
+          badgeColor = 'bg-amber-50 text-amber-700 border-amber-200';
+        }
+
+        let displayTime = w.timestamp || '-';
+        if (w.created_at) {
+          try {
+            const date = new Date(w.created_at);
+            displayTime = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          } catch(e) {}
+        }
+
+        return `
+          <tr class="hover:bg-[#FAF8F5]/80 transition-colors">
+            <td class="px-4 py-3 font-semibold text-[#3E342F] whitespace-nowrap">
+              ${escapeHtml(w.name)}
+              <div class="text-[10px] text-gray-400 font-normal">${displayTime}</div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-medium ${badgeColor}">
+                ${w.attendance}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-[#5A4F48] max-w-xs sm:max-w-md leading-relaxed font-serif">
+              "${escapeHtml(w.message)}"
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button onclick="deleteWish(${w.id})" 
+                      class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 transition-colors text-xs cursor-pointer flex items-center gap-1 ml-auto"
+                      title="Hapus ucapan ini">
+                <i class="fa-solid fa-trash text-[10px]"></i> Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 4. Hapus Ucapan
+    async function deleteWish(id) {
+      if (!confirm("Apakah Anda yakin ingin menghapus ucapan ini?")) return;
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('wishes').delete().eq('id', id);
+          if (error) {
+            alert("Gagal menghapus dari database Supabase: " + error.message);
+            return;
+          }
+          loadAndRender();
+          return;
+        } catch (err) {
+          console.error("Delete error:", err);
+        }
+      }
+
+      // Hapus di lokal
+      allWishes = allWishes.filter(w => w.id !== id);
+      localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(allWishes));
+      updateStatsAndTable();
+    }
+
+    // 5. Reset Data Default
+    function resetDefaultData() {
+      if (!confirm("Ingin mereset ucapan ke 3 contoh data awal? Semua ucapan baru akan terhapus.")) return;
+      localStorage.removeItem(WISHES_STORAGE_KEY);
+      location.reload();
+    }
+
+    // 6. Export ke CSV (Bisa dibuka di Microsoft Excel)
+    function exportToCSV() {
+      if (allWishes.length === 0) {
+        alert("Belum ada data untuk diexport.");
+        return;
+      }
+
+      let csvContent = "data:text/csv;charset=utf-8,";
+      csvContent += "ID,Nama Tamu,Konfirmasi Kehadiran,Ucapan / Doa,Waktu\n";
+
+      allWishes.forEach(w => {
+        const cleanName = `"${(w.name || '').replace(/"/g, '""')}"`;
+        const cleanStatus = `"${(w.attendance || '').replace(/"/g, '""')}"`;
+        const cleanMsg = `"${(w.message || '').replace(/"/g, '""')}"`;
+        const cleanTime = `"${(w.created_at || w.timestamp || '').replace(/"/g, '""')}"`;
+        csvContent += `${w.id},${cleanName},${cleanStatus},${cleanMsg},${cleanTime}\n`;
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Data_RSVP_Ucapan_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    checkLogin();
+  </script>
+</body>
+</html>
