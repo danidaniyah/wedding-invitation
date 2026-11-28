@@ -31,9 +31,9 @@
 
       <form onsubmit="verifyPin(event)" class="space-y-3 pt-2">
         <div>
-          <input type="password" id="input-pin" maxlength="10" placeholder="Masukkan PIN Admin (default: 1234)" 
+          <input type="password" id="input-pin" maxlength="20" placeholder="Masukkan Password Admin" 
                  class="w-full text-center px-4 py-2.5 text-sm bg-[#FAF8F5] border border-[#DFD7CE] rounded-xl tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-[#968378] focus:border-transparent transition-all" />
-          <p id="pin-error" class="text-xs text-rose-500 mt-1 hidden">PIN salah, silakan coba lagi.</p>
+          <p id="pin-error" class="text-xs text-rose-500 mt-1 hidden">Password salah, silakan coba lagi.</p>
         </div>
         <button type="submit" 
                 class="w-full py-2.5 rounded-xl text-white font-semibold text-xs shadow-md transition-all duration-200 hover:brightness-105 active:scale-95 cursor-pointer"
@@ -192,7 +192,7 @@
   <script src="config.js"></script>
   <script>
     const WISHES_STORAGE_KEY = 'wedding_wishes_data';
-    const DEFAULT_PIN = (typeof WEDDING_DATA !== 'undefined' && WEDDING_DATA.adminPin) ? WEDDING_DATA.adminPin : '1234';
+    const DEFAULT_PIN = (typeof WEDDING_DATA !== 'undefined' && WEDDING_DATA.adminPin) ? WEDDING_DATA.adminPin : 'D&I';
     let currentFilter = 'semua';
     let allWishes = [];
 

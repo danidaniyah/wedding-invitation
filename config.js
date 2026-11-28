@@ -93,7 +93,7 @@ const WEDDING_DATA = {
   musicUrl: "assets/audio/Ghea_Indrawari.mp3",
 
   // Konfigurasi Admin & RSVP (Halaman 12)
-  adminPin: "1234", // PIN untuk login ke admin.html (Bisa Anda ganti sesuka hati)
+  adminPin: "D&I", // Password untuk login ke admin.html
 
   // Konfigurasi Supabase (Database Online Gratis untuk GitHub Pages)
   supabase: {
