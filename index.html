@@ -331,8 +331,8 @@
       <!-- ==================== HALAMAN 2: CINCIN & AYAT ==================== -->
       <section class="min-h-screen relative flex flex-col justify-center items-center text-center px-6 pt-6 pb-14 bg-[#FCFBF7] border-b border-brand-softBlue/30 overflow-hidden">
         
-        <!-- Wadah Konten Cincin & Ayat -->
-        <div class="w-full max-w-sm mx-auto flex flex-col items-center space-y-6 my-auto -mt-[5px]">
+        <!-- Wadah Konten Cincin & Ayat (Diturunkan 2px dari -mt-[5px] menjadi -mt-[3px]) -->
+        <div class="w-full max-w-sm mx-auto flex flex-col items-center space-y-6 my-auto -mt-[3px]">
           
           <!-- [1] 2_Cincin.png -->
           <div class="w-full max-w-[270px] reveal-scale">
@@ -360,16 +360,31 @@
       </section>
 
       <!-- ==================== HALAMAN 3: TULISAN & KURSI RESEPSI ==================== -->
-      <section class="min-h-screen relative flex flex-col justify-center items-center text-center px-6 pt-6 pb-14 bg-[#FCFBF7] border-b border-brand-softBlue/30 overflow-hidden">
+      <section class="min-h-screen relative flex flex-col justify-center items-center text-center px-4 pt-6 pb-14 bg-[#FCFBF7] border-b border-brand-softBlue/30 overflow-hidden">
         
         <!-- Wadah Konten Tulisan & Kursi -->
-        <div class="w-full max-w-sm mx-auto flex flex-col items-center space-y-6 my-auto">
+        <div class="w-full max-w-md mx-auto flex flex-col items-center space-y-6 my-auto">
           
-          <!-- [1] 3_Tulisan.png (Diturunkan 25px) -->
-          <div class="w-11/12 max-w-[290px] reveal" style="transition-delay: 0.1s; margin-top: 25px;">
-            <img src="assets/images/3_Tulisan.png" 
+          <!-- [1] 3_Tulisan_text.png dengan Bintang & Love Terpisah Beranimasi (Diperbesar & Diturunkan 25px) -->
+          <div class="relative w-full max-w-[365px] reveal" style="transition-delay: 0.1s; margin-top: 25px;">
+            
+            <!-- 3_Bintang.png di Kiri Atas Teks (Animasi Sparkle) -->
+            <img src="assets/images/3_Bintang.png" 
+                 alt="Bintang Sparkle" 
+                 class="absolute pointer-events-none animate-sparkle drop-shadow-sm"
+                 style="left: 9.6%; top: 8.1%; width: 8.5%; height: auto; z-index: 10;" />
+
+            <!-- 3_Love.png di Kanan Bawah Teks (Animasi Love Sway) -->
+            <img src="assets/images/3_Love.png" 
+                 alt="Love Heart" 
+                 class="absolute pointer-events-none animate-love drop-shadow-sm"
+                 style="left: 76.1%; top: 72.2%; width: 11.5%; height: auto; z-index: 10;" />
+
+            <!-- 3_Tulisan_text.png Teks Undangan -->
+            <img src="assets/images/3_Tulisan_text.png" 
                  alt="Undangan Resepsi Pernikahan" 
                  class="w-full h-auto object-contain mx-auto drop-shadow-sm" />
+
           </div>
 
           <!-- [2] 3_Kursi.png (Tanpa Goyang/Float di Tempat, Tetap Scroll Reveal) -->
