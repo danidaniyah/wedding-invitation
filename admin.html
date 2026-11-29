@@ -208,6 +208,27 @@
       <!-- ==================== TAB 2: GENERATOR LINK WHATSAPP ==================== -->
       <div id="tab-content-generator" class="hidden space-y-6">
         
+        <!-- Header & Sinkronisasi Database -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 px-4 rounded-xl border border-[#EDE8E1] shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shadow-xs">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </span>
+            <div>
+              <div class="text-xs font-bold text-[#3E342F] flex items-center gap-2">
+                <span>Database Tamu Undangan</span>
+                <span id="guest-db-badge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">
+                  <i class="fa-solid fa-spinner animate-spin text-[8px] mr-1"></i> Memeriksa...
+                </span>
+              </div>
+              <p class="text-[10px] text-[#7A6B63]">Tersimpan di Supabase agar bisa dikelola bersamaan dari HP dan Laptop.</p>
+            </div>
+          </div>
+          <button onclick="openSqlModal()" class="px-3 py-1.5 rounded-lg border border-[#DFD7CE] bg-[#FAF8F5] hover:bg-gray-100 text-[#665851] text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <i class="fa-solid fa-database text-[#968378]"></i> Setup Database (SQL)
+          </button>
+        </div>
+
         <!-- Statistik Tamu Undangan -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl border border-[#EDE8E1] shadow-xs">
@@ -268,10 +289,10 @@
                   <option value="Teman Kerja">Teman Kerja</option>
                   <option value="Umum" selected>Umum</option>
                 </select>
-                <button type="submit" 
-                        class="px-4 py-2 rounded-lg text-white font-semibold text-xs whitespace-nowrap shadow-xs hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+                <button type="submit" id="btn-submit-guest"
+                        class="px-4 py-2 rounded-lg text-white font-semibold text-xs whitespace-nowrap shadow-xs hover:brightness-105 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
                         style="background-color: #968378;">
-                  + Tambah
+                  <i class="fa-solid fa-plus"></i> Tambah
                 </button>
               </div>
             </div>
@@ -284,10 +305,10 @@
             </p>
             <textarea id="input-guest-bulk-names" rows="4" placeholder="Nor Khairiyah dan Suami&#10;dr. Hendra Pratama&#10;Budi Santoso & Partner&#10;Keluarga Besar Bpk. Joko" 
                       class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#DFD7CE] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#968378] font-mono"></textarea>
-            <button onclick="addBulkGuests()" 
+            <button onclick="addBulkGuests()" id="btn-submit-bulk"
                     class="px-4 py-2 rounded-lg text-white font-semibold text-xs shadow-xs hover:brightness-105 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
                     style="background-color: #968378;">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Semua Link Tamu
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Simpan Semua Tamu ke Database
             </button>
           </div>
         </div>
@@ -300,7 +321,7 @@
             </h3>
             <div class="flex items-center gap-2">
               <button onclick="resetWaTemplate()" class="text-[11px] text-[#968378] hover:underline cursor-pointer">
-                Reset Template Default
+                Reset Default
               </button>
               <button onclick="saveWaTemplate()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 cursor-pointer">
                 Simpan Template
@@ -371,6 +392,74 @@
     </main>
   </div>
 
+  <!-- ==================== MODAL SETUP SQL SUPABASE ==================== -->
+  <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 border border-[#EDE8E1]">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-[#968378] text-white flex items-center justify-center font-bold text-sm">
+            <i class="fa-solid fa-database"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-[#3E342F]">Setup Database Supabase</h3>
+            <p class="text-[11px] text-[#7A6B63]">Tabel tamu (guests) & pin ucapan (wishes)</p>
+          </div>
+        </div>
+        <button onclick="closeSqlModal()" class="text-gray-400 hover:text-gray-600 text-lg cursor-pointer">&times;</button>
+      </div>
+
+      <p class="text-xs text-[#5A4F48] leading-relaxed">
+        Jalankan script SQL berikut di menu <strong>SQL Editor</strong> Supabase Anda agar data tamu dan status pin tersimpan secara online (dapat diakses bersama dari HP & Laptop):
+      </p>
+
+      <div class="relative">
+        <pre id="sql-code" class="bg-[#1E2B37] text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-56 leading-relaxed select-all">-- 1. Buat Tabel Tamu Undangan (Guests)
+CREATE TABLE IF NOT EXISTS public.guests (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT,
+  category TEXT DEFAULT 'Umum',
+  status TEXT DEFAULT 'pending',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. Tambah Kolom Pin Ucapan (Wishes)
+ALTER TABLE IF EXISTS public.wishes 
+ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT FALSE;
+
+-- 3. Beri Izin Akses Database
+ALTER TABLE public.guests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public all access guests" 
+ON public.guests FOR ALL USING (true) WITH CHECK (true);
+
+GRANT ALL ON TABLE public.guests TO anon, authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;</pre>
+        <button onclick="copySqlCode()" class="absolute top-2 right-2 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1">
+          <i class="fa-regular fa-copy"></i> Salin SQL
+        </button>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-800 space-y-1">
+        <div class="font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-lightbulb"></i> Cara Cepat:
+        </div>
+        <ol class="list-decimal pl-4 space-y-0.5">
+          <li>Klik <strong>Salin SQL</strong> di atas.</li>
+          <li>Buka <a href="https://supabase.com/dashboard/project/thpixuvbslbxnlwdkszz/sql/new" target="_blank" class="underline font-bold text-amber-900">Supabase SQL Editor ↗</a>.</li>
+          <li>Paste (tempel) lalu klik tombol hijau <strong>Run</strong>.</li>
+          <li>Setelah sukses, refresh halaman ini. Status database akan otomatis terhubung!</li>
+        </ol>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button onclick="closeSqlModal()" class="px-4 py-2 rounded-xl bg-[#968378] text-white text-xs font-semibold hover:brightness-105 cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notifikasi Ringan -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 bg-[#3E342F] text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
     <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -392,6 +481,7 @@
     let allWishes = [];
     let pinnedIds = [];
     let guestsList = [];
+    let isGuestsDbActive = false;
 
     // Template Default WhatsApp
     const DEFAULT_WA_TEMPLATE = `Kepada Yth.
@@ -448,6 +538,7 @@ Terima kasih.
       loadAndRender();
       loadGuestsList();
       initWaTemplate();
+      setupRealtimeListeners();
     }
 
     function logoutAdmin() {
@@ -571,6 +662,8 @@ Terima kasih.
             .eq('id', id);
           if (!error) {
             wish.is_pinned = newStatus;
+          } else {
+            console.warn("is_pinned column mungkin belum dibuat di Supabase:", error.message);
           }
         } catch (e) {
           console.warn("Supabase is_pinned update error, using local fallback:", e);
@@ -580,6 +673,7 @@ Terima kasih.
       // Update di local pinnedIds
       if (newStatus) {
         if (!pinnedIds.includes(id)) pinnedIds.push(id);
+        wish.is_pinned = true;
         showToast("Ucapan disematkan ke paling atas! 📌", "fa-solid fa-thumbtack text-amber-400");
       } else {
         pinnedIds = pinnedIds.filter(pid => pid !== id);
@@ -746,17 +840,70 @@ Terima kasih.
       document.body.removeChild(link);
     }
 
-    // ==================== 4. GENERATOR LINK WHATSAPP ====================
-    function loadGuestsList() {
+    // ==================== 4. GENERATOR LINK WHATSAPP (SUPABASE & LOKAL) ====================
+    async function checkGuestsDbTable() {
+      if (!supabaseClient) return false;
+      try {
+        const { data, error } = await supabaseClient.from('guests').select('id').limit(1);
+        if (!error) {
+          isGuestsDbActive = true;
+          updateGuestDbBadge(true);
+          return true;
+        }
+      } catch (e) {
+        console.warn("Guests table check error:", e);
+      }
+      isGuestsDbActive = false;
+      updateGuestDbBadge(false);
+      return false;
+    }
+
+    function updateGuestDbBadge(connected) {
+      const badge = document.getElementById('guest-db-badge');
+      if (!badge) return;
+      if (connected) {
+        badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1";
+        badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> Database Terhubung (Online)`;
+        badge.onclick = null;
+      } else {
+        badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1 cursor-pointer hover:bg-amber-100";
+        badge.innerHTML = `<i class="fa-solid fa-circle-exclamation text-amber-500"></i> Disimpan di Browser (Klik Setup Online)`;
+        badge.onclick = openSqlModal;
+      }
+    }
+
+    async function loadGuestsList() {
+      // 1. Tampilkan dulu dari lokal agar instan
       try {
         const stored = localStorage.getItem(GUESTS_STORAGE_KEY);
         guestsList = stored ? JSON.parse(stored) : [];
       } catch (e) {
         guestsList = [];
       }
+      renderGuestsList();
+
+      // 2. Fetch dari database Supabase jika aktif
+      if (supabaseClient) {
+        const hasTable = await checkGuestsDbTable();
+        if (hasTable) {
+          try {
+            const { data, error } = await supabaseClient
+              .from('guests')
+              .select('*')
+              .order('id', { ascending: false });
+            if (!error && data) {
+              guestsList = data;
+              localStorage.setItem(GUESTS_STORAGE_KEY, JSON.stringify(guestsList));
+              renderGuestsList();
+            }
+          } catch (err) {
+            console.warn("Supabase fetch guests error:", err);
+          }
+        }
+      }
     }
 
-    function saveGuestsList() {
+    function saveLocalGuestsList() {
       localStorage.setItem(GUESTS_STORAGE_KEY, JSON.stringify(guestsList));
       updateGuestStats();
     }
@@ -801,11 +948,12 @@ Terima kasih.
       }
     }
 
-    function addSingleGuest(e) {
+    async function addSingleGuest(e) {
       e.preventDefault();
       const nameInput = document.getElementById('input-guest-name');
       const phoneInput = document.getElementById('input-guest-phone');
       const catInput = document.getElementById('input-guest-category');
+      const btn = document.getElementById('btn-submit-guest');
 
       const name = nameInput.value.trim();
       const phone = phoneInput.value.trim();
@@ -813,17 +961,55 @@ Terima kasih.
 
       if (!name) return;
 
+      const formattedPhone = formatPhone(phone);
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Menyimpan...`;
+
+      // Simpan ke Supabase jika aktif
+      if (isGuestsDbActive && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('guests')
+            .insert([{
+              name: name,
+              phone: formattedPhone,
+              category: category,
+              status: 'pending'
+            }])
+            .select();
+
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-plus"></i> Tambah`;
+
+          if (!error && data && data.length > 0) {
+            guestsList.unshift(data[0]);
+            saveLocalGuestsList();
+            renderGuestsList();
+            nameInput.value = '';
+            phoneInput.value = '';
+            showToast(`Tamu "${name}" tersimpan di database! ✨`);
+            return;
+          }
+        } catch (err) {
+          console.warn("Insert Supabase failed, fallback to local:", err);
+        }
+      }
+
+      // Fallback penyimpanan lokal
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-plus"></i> Tambah`;
+
       const newGuest = {
         id: Date.now(),
         name: name,
-        phone: formatPhone(phone),
+        phone: formattedPhone,
         category: category,
         status: 'pending',
-        createdAt: new Date().toISOString()
+        created_at: new Date().toISOString()
       };
 
       guestsList.unshift(newGuest);
-      saveGuestsList();
+      saveLocalGuestsList();
       renderGuestsList();
 
       nameInput.value = '';
@@ -831,8 +1017,9 @@ Terima kasih.
       showToast(`Tamu "${name}" berhasil ditambahkan!`);
     }
 
-    function addBulkGuests() {
+    async function addBulkGuests() {
       const textarea = document.getElementById('input-guest-bulk-names');
+      const btn = document.getElementById('btn-submit-bulk');
       const text = textarea.value.trim();
       if (!text) {
         alert("Masukkan minimal satu nama tamu.");
@@ -840,28 +1027,65 @@ Terima kasih.
       }
 
       const lines = text.split('\n');
-      let count = 0;
+      const itemsToInsert = [];
 
       lines.forEach(line => {
         const clean = line.trim();
         if (clean) {
-          guestsList.unshift({
-            id: Date.now() + Math.random(),
+          itemsToInsert.push({
             name: clean,
             phone: '',
             category: 'Umum',
-            status: 'pending',
-            createdAt: new Date().toISOString()
+            status: 'pending'
           });
-          count++;
         }
       });
 
-      saveGuestsList();
+      if (itemsToInsert.length === 0) return;
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Menyimpan ke Database...`;
+
+      if (isGuestsDbActive && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('guests')
+            .insert(itemsToInsert)
+            .select();
+
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Simpan Semua Tamu ke Database`;
+
+          if (!error && data) {
+            guestsList = data.concat(guestsList);
+            saveLocalGuestsList();
+            renderGuestsList();
+            textarea.value = '';
+            setAddGuestMode('single');
+            showToast(`${itemsToInsert.length} tamu tersimpan ke database! ✨`);
+            return;
+          }
+        } catch (err) {
+          console.warn("Bulk insert Supabase error, fallback to local:", err);
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Simpan Semua Tamu ke Database`;
+
+      itemsToInsert.forEach((item, idx) => {
+        guestsList.unshift({
+          id: Date.now() + idx,
+          ...item,
+          created_at: new Date().toISOString()
+        });
+      });
+
+      saveLocalGuestsList();
       renderGuestsList();
       textarea.value = '';
       setAddGuestMode('single');
-      showToast(`${count} nama tamu berhasil di-generate! ✨`);
+      showToast(`${itemsToInsert.length} nama tamu berhasil di-generate! ✨`);
     }
 
     function formatPhone(phone) {
@@ -883,32 +1107,62 @@ Terima kasih.
       return template.replace(/\{nama\}/g, name).replace(/\{link\}/g, url);
     }
 
-    function toggleGuestStatus(id) {
+    async function toggleGuestStatus(id) {
       const guest = guestsList.find(g => g.id === id);
       if (!guest) return;
-      guest.status = guest.status === 'sent' ? 'pending' : 'sent';
-      saveGuestsList();
+      const newStatus = guest.status === 'sent' ? 'pending' : 'sent';
+      guest.status = newStatus;
+      saveLocalGuestsList();
       renderGuestsList();
-      showToast(guest.status === 'sent' ? 'Status: Sudah Dikirim ✅' : 'Status: Belum Dikirim');
+      showToast(newStatus === 'sent' ? 'Status: Sudah Dikirim ✅' : 'Status: Belum Dikirim');
+
+      if (isGuestsDbActive && supabaseClient) {
+        try {
+          await supabaseClient
+            .from('guests')
+            .update({ status: newStatus })
+            .eq('id', id);
+        } catch (err) {
+          console.warn("Update status Supabase error:", err);
+        }
+      }
     }
 
-    function deleteGuest(id) {
+    async function deleteGuest(id) {
       const guest = guestsList.find(g => g.id === id);
       if (!guest) return;
       if (!confirm(`Hapus "${guest.name}" dari daftar?`)) return;
+
       guestsList = guestsList.filter(g => g.id !== id);
-      saveGuestsList();
+      saveLocalGuestsList();
       renderGuestsList();
       showToast("Tamu dihapus dari daftar.", "fa-solid fa-trash text-rose-400");
+
+      if (isGuestsDbActive && supabaseClient) {
+        try {
+          await supabaseClient.from('guests').delete().eq('id', id);
+        } catch (err) {
+          console.warn("Delete guest Supabase error:", err);
+        }
+      }
     }
 
-    function clearAllGuests() {
+    async function clearAllGuests() {
       if (guestsList.length === 0) return;
       if (!confirm("Yakin ingin menghapus SEMUA daftar tamu undangan?")) return;
+
       guestsList = [];
-      saveGuestsList();
+      saveLocalGuestsList();
       renderGuestsList();
       showToast("Semua tamu telah dihapus.");
+
+      if (isGuestsDbActive && supabaseClient) {
+        try {
+          await supabaseClient.from('guests').delete().neq('id', 0);
+        } catch (err) {
+          console.warn("Clear guests Supabase error:", err);
+        }
+      }
     }
 
     function copyGuestUrl(name) {
@@ -933,9 +1187,7 @@ Terima kasih.
       }
 
       // Tandai otomatis sudah dikirim
-      guest.status = 'sent';
-      saveGuestsList();
-      renderGuestsList();
+      toggleGuestStatus(id);
 
       window.open(waUrl, '_blank');
     }
@@ -1073,7 +1325,45 @@ Terima kasih.
       document.body.removeChild(link);
     }
 
-    // ==================== 5. TOAST NOTIFIKASI ====================
+    // ==================== 5. MODAL SQL & REALTIME LISTENERS ====================
+    function openSqlModal() {
+      document.getElementById('sql-modal').classList.remove('hidden');
+    }
+
+    function closeSqlModal() {
+      document.getElementById('sql-modal').classList.add('hidden');
+      checkGuestsDbTable();
+    }
+
+    function copySqlCode() {
+      const code = document.getElementById('sql-code').innerText;
+      copyToClipboard(code, "Script SQL berhasil disalin ke clipboard! 📋");
+    }
+
+    function setupRealtimeListeners() {
+      if (!supabaseClient) return;
+      try {
+        // Realtime wishes
+        supabaseClient
+          .channel('public:wishes')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, () => {
+            loadAndRender();
+          })
+          .subscribe();
+
+        // Realtime guests
+        supabaseClient
+          .channel('public:guests')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'guests' }, () => {
+            loadGuestsList();
+          })
+          .subscribe();
+      } catch(e) {
+        console.warn("Realtime listener error:", e);
+      }
+    }
+
+    // ==================== 6. TOAST NOTIFIKASI ====================
     let toastTimer = null;
     function showToast(msg, iconClass = "fa-solid fa-circle-check text-emerald-400") {
       const toast = document.getElementById('toast');
